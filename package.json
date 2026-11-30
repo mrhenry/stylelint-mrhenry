@@ -13,12 +13,12 @@
     "packages/*"
   ],
   "devDependencies": {
-    "@webref/css": "^8.7.9",
+    "@webref/css": "^8.7.10",
     "aria-attributes": "^2.0.1",
     "c8": "^12.0.0",
     "html-element-attributes": "^3.5.0",
     "stylelint-test-rule-node": "^2.0.0",
-    "stylelint": "^18.0.0",
+    "stylelint": "^18.1.0",
     "svg-element-attributes": "^2.1.0"
   },
   "volta": {
