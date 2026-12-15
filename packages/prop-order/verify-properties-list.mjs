@@ -9,6 +9,8 @@ const properties = new Set();
 const constituentPropertiesGraph = [];
 const shorthands = new Map();
 const logicalPropertyGroups = new Map();
+const canonicalLonghands = new Map();
+const canonicalOrderPairs = new Set();
 
 const listedProperties = (await css.listAll()).properties;
 
@@ -45,6 +47,10 @@ for (const property of listedProperties) {
 		property.longhands.forEach((x) => {
 			constituentPropertiesGraph.push([x, property.name])
 		})
+
+		if (property.longhands.length > 1) {
+			canonicalLonghands.set(property.name, property.longhands);
+		}
 	}
 
 	if (property.resetLonghands?.length) {
@@ -173,6 +179,223 @@ for (const property of listedProperties) {
 	}
 
 	if (hasIncorrectShorthandOrders) {
+		process.exit(1);
+	}
+}
+
+{
+	let hasIncorrectLonghandOrders;
+
+	const ignoredCanonicalShorthands = new Set([
+		'border-bottom-radius',
+		'corner-bottom-shape',
+	]);
+
+	for (const [shorthand, longhands] of canonicalLonghands) {
+		if (ignoredCanonicalShorthands.has(shorthand)) {
+			continue;
+		}
+
+		for (let i = 0; i < longhands.length - 1; i++) {
+			const a = longhands[i];
+			const b = longhands[i + 1];
+			const aIndex = order.indexOf(a);
+			const bIndex = order.indexOf(b);
+
+			if (aIndex === -1 || bIndex === -1) {
+				continue;
+			}
+
+			canonicalOrderPairs.add(`${a}|${b}`);
+
+			if (aIndex < bIndex) {
+				continue;
+			}
+
+			console.warn(`longhand order is inconsistent : "${a}" must come before "${b}" for "${shorthand}"`);
+			hasIncorrectLonghandOrders = true;
+		}
+	}
+
+	for (const pair of Array.from(canonicalOrderPairs)) {
+		const [a, b] = pair.split('|');
+
+		for (const property of order) {
+			if (!property.startsWith(`${a}-`)) {
+				continue;
+			}
+
+			const counterpart = `${b}${property.slice(a.length)}`;
+
+			if (!existingProperties.has(counterpart)) {
+				continue;
+			}
+
+			canonicalOrderPairs.add(`${property}|${counterpart}`);
+		}
+	}
+
+	if (hasIncorrectLonghandOrders) {
+		process.exit(1);
+	}
+}
+
+{
+	const physicalDirections = new Set(['top', 'right', 'bottom', 'left', 'x', 'y']);
+	const physicalTokens = new Set([...physicalDirections, 'width', 'height']);
+	const logicalTokens = new Set(['inline', 'block', 'start', 'end']);
+
+	const normalizedGroups = new Map();
+	for (const property of order) {
+		const tokens = property.split('-');
+		const normalized = [];
+
+		for (const token of tokens) {
+			if (physicalDirections.has(token) || logicalTokens.has(token)) {
+				if (normalized.at(-1) !== '*') {
+					normalized.push('*');
+				}
+			} else {
+				normalized.push(token);
+			}
+		}
+
+		if (!normalized.includes('*')) {
+			continue;
+		}
+
+		const key = normalized.join('-');
+		const group = normalizedGroups.get(key) ?? [];
+		group.push(property);
+		normalizedGroups.set(key, group);
+	}
+
+	const propertyIndexes = new Map(order.map((property, index) => [property, index]));
+	const reportedPairs = new Set();
+	let hasIncorrectPhysicalOrders;
+
+	for (const group of [...normalizedGroups.values(), ...logicalPropertyGroups.values()]) {
+		const physicalProperties = [];
+		const logicalProperties = [];
+
+		for (const property of group) {
+			const tokens = property.split('-');
+			const hasLogicalToken = tokens.some((token) => logicalTokens.has(token));
+
+			if (hasLogicalToken) {
+				logicalProperties.push(property);
+			} else if (tokens.some((token) => physicalTokens.has(token))) {
+				physicalProperties.push(property);
+			}
+		}
+
+		for (const physicalProperty of physicalProperties) {
+			for (const logicalProperty of logicalProperties) {
+				if (propertyIndexes.get(physicalProperty) < propertyIndexes.get(logicalProperty)) {
+					continue;
+				}
+
+				const pair = `${physicalProperty}|${logicalProperty}`;
+				if (reportedPairs.has(pair)) {
+					continue;
+				}
+
+				reportedPairs.add(pair);
+				console.warn(`property order is inconsistent : "${logicalProperty}" must come after "${physicalProperty}"`);
+				hasIncorrectPhysicalOrders = true;
+			}
+		}
+	}
+
+	if (hasIncorrectPhysicalOrders) {
+		process.exit(1);
+	}
+}
+
+{
+	let hasInconsistentOrders;
+
+	const orderedTokens = [
+		['row', 'column'],
+		['inline', 'block'],
+		['top', 'right', 'bottom', 'left'],
+		['start', 'end'],
+		['inside', 'outside'],
+		['before', 'after'],
+		['back', 'front'],
+		['width', 'height'],
+		['x', 'y'],
+		['cx', 'cy'],
+		['rx', 'ry'],
+		['min', 'max'],
+	];
+
+	const normalizedTokens = order.map((property) => {
+		return property.split('-').map((token) => {
+			if (token === 'rows') {
+				return 'row';
+			}
+
+			if (token === 'columns') {
+				return 'column';
+			}
+
+			if (token === 'up') {
+				return 'top';
+			}
+
+			if (token === 'down') {
+				return 'bottom';
+			}
+
+			return token;
+		});
+	});
+
+	for (const tokenOrder of orderedTokens) {
+		const tokenRanks = new Map(tokenOrder.map((token, index) => [token, index]));
+		const propertyGroups = new Map();
+
+		for (let i = 0; i < order.length; i++) {
+			const tokens = normalizedTokens[i];
+
+			for (let j = 0; j < tokens.length; j++) {
+				if (!tokenRanks.has(tokens[j])) {
+					continue;
+				}
+
+				const key = `${tokens.map((token, index) => index === j ? '*' : token).join('-')}@${j}`;
+				let group = propertyGroups.get(key);
+
+				if (!group) {
+					group = [];
+					propertyGroups.set(key, group);
+				}
+
+				group.push({
+					name: order[i],
+					rank: tokenRanks.get(tokens[j]),
+				});
+			}
+		}
+
+		for (const group of propertyGroups.values()) {
+			for (let i = 1; i < group.length; i++) {
+				if (group[i - 1].rank <= group[i].rank) {
+					continue;
+				}
+
+				if (canonicalOrderPairs.has(`${group[i - 1].name}|${group[i].name}`)) {
+					continue;
+				}
+
+				console.warn(`property order is inconsistent : "${group[i].name}" must come after "${group[i - 1].name}"`);
+				hasInconsistentOrders = true;
+			}
+		}
+	}
+
+	if (hasInconsistentOrders) {
 		process.exit(1);
 	}
 }

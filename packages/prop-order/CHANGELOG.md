@@ -1,5 +1,30 @@
 # Changelog
 
+## 5.0.1
+
+- Add properties:
+  - `display-visibility`
+  - `environment`
+  - `environment-intensity`
+  - `environment-map`
+  - `environment-rotate`
+  - `front-limit`
+  - `inset-back`
+  - `inset-bottom`
+  - `inset-front`
+  - `inset-left`
+  - `inset-right`
+  - `inset-top`
+  - `overscroll-container-type`
+  - `portal-action`
+  - `portal-stage`
+  - `portal-transform`
+  - `position-context`
+  - `spatial`
+  - `text-autospace-size`
+  - `z-align-items`
+  - `z-align-self`
+
 ## 5.0.0
 
 - Set minimum Stylelint version to `18.0.0`
