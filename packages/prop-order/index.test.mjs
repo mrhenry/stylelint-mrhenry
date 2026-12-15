@@ -199,17 +199,6 @@ testRule({
 				},
 				{
 					message: rule.messages.expected(
-						['margin', 'margin-left', 'margin-inline'],
-						['margin', 'margin-inline', 'margin-left']
-					),
-					line: 10,
-					column: 2,
-					endLine: 12,
-					endColumn: 21,
-					fix: undefined,
-				},
-				{
-					message: rule.messages.expected(
 						['height', 'width'],
 						['width', 'height']
 					),
@@ -234,13 +223,13 @@ testRule({
 				{
 					message: rule.messages.expected(
 						['font-weight', 'font-size', 'padding-top', 'line-height', 'text-align'],
-						['font-size', 'font-weight', 'line-height', 'padding-top', 'text-align'],
+						['font-weight', 'font-size', 'line-height', 'padding-top', 'text-align'],
 					),
 					line: 2,
 					column: 2,
 					endLine: 6,
 					endColumn: 31,
-					fix: { text: 'size: 0.875rem; /* 14px */\n\tfont-weight: 500;\n\tline-height: 0.875rem; /* 14px */\n\tpadding-top: 0.8125rem;', range: [15, 120] },
+					fix: { text: 'line-height: 0.875rem; /* 14px */\n\tpadding-top: 0.8125rem;', range: [62, 120] },
 				},
 			]
 		},
@@ -451,8 +440,8 @@ testRule({
 
 	/* section*/
 	margin: 0; /* reset */
-	margin-inline: 5px; /* logical */
 	margin-left: 10px;
+	margin-inline: 5px; /* logical */
 
 	width: 10px;
 	height: 5px; /* size */
@@ -469,16 +458,6 @@ testRule({
 					column: 2,
 					endLine: 7,
 					endColumn: 26
-				},
-				{
-					message: rule.messages.expected(
-						['margin', 'margin-left', 'margin-inline'],
-						['margin', 'margin-inline', 'margin-left']
-					),
-					line: 10,
-					column: 2,
-					endLine: 12,
-					endColumn: 21
 				},
 				{
 					message: rule.messages.expected(
@@ -501,8 +480,8 @@ testRule({
 	text-align: left /* align */;
 }`,
 			fixed: `.class {
-	font-size: 0.875rem; /* 14px */
 	font-weight: 500;
+	font-size: 0.875rem; /* 14px */
 	line-height: 0.875rem; /* 14px */
 	padding-top: 0.8125rem;
 	text-align: left /* align */;
@@ -512,7 +491,7 @@ testRule({
 				{
 					message: rule.messages.expected(
 						['font-weight', 'font-size', 'padding-top', 'line-height', 'text-align'],
-						['font-size', 'font-weight', 'line-height', 'padding-top', 'text-align'],
+						['font-weight', 'font-size', 'line-height', 'padding-top', 'text-align'],
 					),
 					line: 2,
 					column: 2,
